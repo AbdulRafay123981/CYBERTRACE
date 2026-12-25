@@ -1,0 +1,11 @@
+/build/
+/cmake-build-*/
+/out/
+/.cache/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+*.user
+*.user.*
+.DS_Store
