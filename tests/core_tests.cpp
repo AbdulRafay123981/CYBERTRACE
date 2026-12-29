@@ -1,4 +1,5 @@
 #include "../src/core/account_bst.h"
+#include "../src/core/account_avl.h"
 #include "../src/core/credential_table.h"
 #include "../src/core/graph.h"
 #include "../src/core/securitytrace.h"
@@ -43,6 +44,18 @@ int main()
     assert(*credentials.find("root.key") == "ACCESS-40");
     assert(credentials.erase("root.key"));
     assert(credentials.find("root.key") == nullptr);
+
+    AccountAVL balanced;
+    assert(balanced.insert({10, "A", "Service", "Read"}));
+    assert(balanced.insert({20, "B", "Service", "Read"}));
+    assert(balanced.insert({30, "C", "Service", "Read"}));
+    assert(balanced.insert({40, "D", "Service", "Read"}));
+    assert(balanced.insert({50, "E", "Service", "Read"}));
+    assert(balanced.height() <= 3);
+    assert(balanced.find(30) != nullptr);
+    assert(balanced.remove(30));
+    assert(balanced.find(30) == nullptr);
+    assert(balanced.inOrder().size() == 4);
 
     return 0;
 }
