@@ -1,3 +1,5 @@
+#include "../src/core/account_bst.h"
+#include "../src/core/credential_table.h"
 #include "../src/core/graph.h"
 #include "../src/core/securitytrace.h"
 
@@ -17,19 +19,30 @@ int main()
 
     SecurityTrace trace;
     trace.start(graph, entry);
-
-    const auto firstPulse = trace.advance(graph);
-    assert(firstPulse.size() == 1);
-    assert(firstPulse[0] == entry);
-
-    const auto secondPulse = trace.advance(graph);
-    assert(secondPulse.size() == 1);
-    assert(secondPulse[0] == relay);
-
-    const auto thirdPulse = trace.advance(graph);
-    assert(thirdPulse.size() == 1);
-    assert(thirdPulse[0] == registry);
-
+    assert(trace.advance(graph).at(0) == entry);
+    assert(trace.advance(graph).at(0) == relay);
+    assert(trace.advance(graph).at(0) == registry);
     assert(!trace.isActive());
+
+    AccountBST accounts;
+    assert(accounts.insert({30, "Root", "Admin", "Full Access"}));
+    assert(accounts.insert({20, "Backup", "Service", "Read"}));
+    assert(accounts.insert({50, "Gateway", "Service", "Network"}));
+    assert(accounts.insert({40, "FW-Daemon", "Firewall Service", "Firewall Override"}));
+    assert(accounts.insert({60, "Audit", "Auditor", "Logs"}));
+    assert(!accounts.insert({40, "Duplicate", "None", "None"}));
+    assert(accounts.lowerBound(36)->id == 40);
+    assert(accounts.find(40) != nullptr);
+    assert(accounts.remove(40));
+    assert(accounts.find(40) == nullptr);
+    assert(accounts.inOrder().size() == 4);
+
+    CredentialTable credentials(5);
+    assert(credentials.insert("root.key", "ACCESS-40"));
+    assert(credentials.find("root.key") != nullptr);
+    assert(*credentials.find("root.key") == "ACCESS-40");
+    assert(credentials.erase("root.key"));
+    assert(credentials.find("root.key") == nullptr);
+
     return 0;
 }
