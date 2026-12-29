@@ -13,6 +13,8 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets)
 add_library(cybertrace_core
     src/core/graph.cpp
     src/core/securitytrace.cpp
+    src/core/account_bst.cpp
+    src/core/credential_table.cpp
 )
 
 target_include_directories(cybertrace_core PUBLIC src/core)
