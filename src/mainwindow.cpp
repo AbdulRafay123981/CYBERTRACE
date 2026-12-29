@@ -195,7 +195,12 @@ void MainWindow::selectNode(int id)
         return;
     }
 
-    advanceTrace();
+    ++capturesSincePulse;
+    if (capturesSincePulse >= 2)
+    {
+        capturesSincePulse = 0;
+        advanceTrace();
+    }
     refreshBoard();
 }
 
