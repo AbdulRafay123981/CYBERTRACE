@@ -20,6 +20,7 @@ private:
     QLabel *statusLabel = nullptr;
     QLabel *traceLabel = nullptr;
     bool gameOver = false;
+    int capturesSincePulse = 0;
 
     void buildMission();
     void refreshBoard();
