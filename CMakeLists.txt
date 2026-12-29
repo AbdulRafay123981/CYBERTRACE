@@ -14,6 +14,7 @@ add_library(cybertrace_core
     src/core/graph.cpp
     src/core/securitytrace.cpp
     src/core/account_bst.cpp
+    src/core/account_avl.cpp
     src/core/credential_table.cpp
 )
 
