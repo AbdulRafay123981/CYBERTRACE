@@ -191,7 +191,6 @@ void MainWindow::selectNode(int id)
     if (target->type == NodeType::Registry)
     {
         gameOver = true;
-        missionCompleted = true;
         statusText = "MISSION COMPLETE: Registry accessed.";
         refreshBoard();
         return;
@@ -217,7 +216,6 @@ void MainWindow::advanceTrace()
         if (node && node->captured)
         {
             gameOver = true;
-            missionCompleted = false;
             statusText = "SECURITY BREACH DETECTED: trace reached " +
                          QString::fromStdString(node->name) + ".";
             return;
