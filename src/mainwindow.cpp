@@ -239,6 +239,12 @@ void MainWindow::selectNode(int id)
 
 void MainWindow::advanceTrace()
 {
+    if (accountRevoked)
+    {
+        statusText = "Firewall override revoked. Security trace propagation is stalled.";
+        return;
+    }
+
     ++tracePulses;
     const auto reached = trace.advance(network);
 
