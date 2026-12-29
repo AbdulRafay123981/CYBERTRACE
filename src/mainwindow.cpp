@@ -37,7 +37,7 @@ MainWindow::MainWindow(QWidget *parent)
     intro->setStyleSheet("color:#F0EEE8;font-size:20px;font-weight:700;");
     auto *instructions = new QLabel(
         "Capture connected network nodes and reach the Registry before the security trace catches you. "
-        "Select an adjacent node to attempt a capture. Higher-rated nodes are harder to breach.",
+        "Capture the Data Store to audit the account index and disable a compromised firewall credential.",
         central);
     instructions->setWordWrap(true);
     instructions->setStyleSheet("color:#A6A79F;font-size:13px;");
@@ -71,7 +71,7 @@ MainWindow::MainWindow(QWidget *parent)
     content->addWidget(boardPanel, 3);
 
     auto *sidePanel = new QFrame(central);
-    sidePanel->setMinimumWidth(235);
+    sidePanel->setMinimumWidth(260);
     sidePanel->setStyleSheet("QFrame{background:#20231F;border:1px solid #3A3D35;border-radius:10px;}");
     auto *side = new QVBoxLayout(sidePanel);
     side->setContentsMargins(18, 18, 18, 18);
@@ -85,14 +85,34 @@ MainWindow::MainWindow(QWidget *parent)
     traceLabel = new QLabel(sidePanel);
     traceLabel->setWordWrap(true);
     traceLabel->setStyleSheet("color:#E07866;font-size:13px;");
+
+    auto *accountTitle = new QLabel("ACCOUNT INTELLIGENCE", sidePanel);
+    accountTitle->setStyleSheet("color:#E6B85C;font-size:12px;font-weight:700;letter-spacing:1px;");
+    accountLabel = new QLabel("Capture the Data Store to inspect its account index.", sidePanel);
+    accountLabel->setWordWrap(true);
+    accountLabel->setStyleSheet("color:#A6C4A0;font-size:12px;");
+    auditButton = new QPushButton("AUDIT ACCOUNT INDEX", sidePanel);
+    revokeButton = new QPushButton("REVOKE COMPROMISED ID", sidePanel);
+    auditButton->setCursor(Qt::PointingHandCursor);
+    revokeButton->setCursor(Qt::PointingHandCursor);
+    auditButton->setStyleSheet("QPushButton{background:#343A32;color:#E6B85C;border:1px solid #59634F;border-radius:5px;padding:9px;font-weight:700;} QPushButton:disabled{color:#777B72;background:#242823;border-color:#3A3D35;}");
+    revokeButton->setStyleSheet("QPushButton{background:#343A32;color:#E6B85C;border:1px solid #59634F;border-radius:5px;padding:9px;font-weight:700;} QPushButton:disabled{color:#777B72;background:#242823;border-color:#3A3D35;}");
+    connect(auditButton, &QPushButton::clicked, this, [this] { auditAccounts(); });
+    connect(revokeButton, &QPushButton::clicked, this, [this] { revokeCompromisedAccount(); });
+
     auto *legend = new QLabel(
         "NODE KEY\n\nAMBER  Neutral node\nBLUE  Captured node\nRED  Security trace\nGREEN  Mission target",
         sidePanel);
-    legend->setStyleSheet("color:#A6A79F;font-size:12px;line-height:1.5;");
+    legend->setStyleSheet("color:#A6A79F;font-size:12px;");
     side->addWidget(systemTitle);
     side->addWidget(statusLabel);
     side->addWidget(traceLabel);
-    side->addSpacing(12);
+    side->addSpacing(8);
+    side->addWidget(accountTitle);
+    side->addWidget(accountLabel);
+    side->addWidget(auditButton);
+    side->addWidget(revokeButton);
+    side->addSpacing(8);
     side->addWidget(legend);
     side->addStretch();
 
@@ -118,6 +138,9 @@ void MainWindow::buildMission()
     const int registry = network.addNode("REGISTRY", NodeType::Registry, 2);
     const int security = network.addNode("SECURITY", NodeType::Security, 3);
 
+    dataStoreNodeId = data;
+    firewallNodeId = firewall;
+
     network.addEdge(entry, relay);
     network.addEdge(entry, data);
     network.addEdge(relay, firewall);
@@ -127,6 +150,11 @@ void MainWindow::buildMission()
     network.addEdge(security, firewall);
 
     network.node(entry)->captured = true;
+    accounts.insert({20, "OPS-CONSOLE", "Operations", "Read Only"});
+    accounts.insert({30, "BACKUP-SVC", "Backup Service", "Storage Access"});
+    accounts.insert({40, "FW-Daemon", "Firewall Service", "Firewall Override"});
+    accounts.insert({50, "AUDIT-BOT", "Audit Service", "Log Access"});
+    accounts.insert({60, "ROOT-MONITOR", "System Monitor", "Monitor Access"});
     trace.start(network, security);
 }
 
@@ -157,7 +185,9 @@ void MainWindow::refreshBoard()
 
     statusLabel->setText(statusText);
     traceLabel->setText("Security trace pulses: " + QString::number(tracePulses) +
-                        "\\nBFS expands one network layer per pulse.");
+                        "\nBFS expands one network layer per pulse.");
+    auditButton->setEnabled(!gameOver && network.node(dataStoreNodeId)->captured && !accountLocated);
+    revokeButton->setEnabled(!gameOver && accountLocated && !accountRevoked);
 }
 
 void MainWindow::selectNode(int id)
@@ -191,7 +221,9 @@ void MainWindow::selectNode(int id)
     if (target->type == NodeType::Registry)
     {
         gameOver = true;
-        statusText = "MISSION COMPLETE: Registry accessed.";
+        statusText = accountRevoked
+            ? "MISSION COMPLETE: Registry accessed and compromised account revoked."
+            : "MISSION COMPLETE: Registry accessed. The compromised account remains active.";
         refreshBoard();
         return;
     }
@@ -221,4 +253,49 @@ void MainWindow::advanceTrace()
             return;
         }
     }
+}
+
+void MainWindow::auditAccounts()
+{
+    if (!network.node(dataStoreNodeId)->captured || accountLocated)
+        return;
+
+    const AccountRecord *account = accounts.lowerBound(36);
+    if (!account)
+    {
+        accountLabel->setText("No active account matches the audit clue.");
+        return;
+    }
+
+    compromisedAccountId = account->id;
+    accountLocated = true;
+    accountLabel->setText(
+        "Clue: smallest active ID greater than 35.\n"
+        "BST lowerBound(36) found:\n"
+        "ID: " + QString::number(account->id) +
+        "\nAccount: " + account->name +
+        "\nRole: " + account->role +
+        "\nPrivilege: " + account->privilege);
+    statusText = "BST audit located compromised account " + QString::number(account->id) + ".";
+    refreshBoard();
+}
+
+void MainWindow::revokeCompromisedAccount()
+{
+    if (!accountLocated || accountRevoked)
+        return;
+
+    if (!accounts.remove(compromisedAccountId))
+    {
+        accountLabel->setText("Account revocation failed: record was not found.");
+        return;
+    }
+
+    accountRevoked = true;
+    network.node(firewallNodeId)->rating = 1;
+    accountLabel->setText(
+        "Account 40 revoked.\nFirewall Override removed.\n"
+        "Firewall rating reduced from 2 to 1.");
+    statusText = "Compromised account revoked. Firewall security rating weakened.";
+    refreshBoard();
 }
