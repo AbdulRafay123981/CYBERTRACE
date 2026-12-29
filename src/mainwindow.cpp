@@ -155,8 +155,9 @@ void MainWindow::refreshBoard()
         nodeButtons[id]->setEnabled(!gameOver && !node->captured && node->type != NodeType::Security);
     }
 
-    statusLabel->setText(gameOver ? "MISSION FAILED" : "Entry point secured. Expand through connected nodes.");
-    traceLabel->setText("Security trace: BFS frontier advances after each successful capture.");
+    statusLabel->setText(statusText);
+    traceLabel->setText("Security trace pulses: " + QString::number(tracePulses) +
+                        "\\nBFS expands one network layer per pulse.");
 }
 
 void MainWindow::selectNode(int id)
@@ -185,12 +186,13 @@ void MainWindow::selectNode(int id)
     }
 
     target->captured = true;
-    statusLabel->setText("Captured " + QString::fromStdString(target->name) + ".");
+    statusText = "Captured " + QString::fromStdString(target->name) + ".";
 
     if (target->type == NodeType::Registry)
     {
         gameOver = true;
-        statusLabel->setText("MISSION COMPLETE: Registry accessed.");
+        missionCompleted = true;
+        statusText = "MISSION COMPLETE: Registry accessed.";
         refreshBoard();
         return;
     }
@@ -206,6 +208,7 @@ void MainWindow::selectNode(int id)
 
 void MainWindow::advanceTrace()
 {
+    ++tracePulses;
     const auto reached = trace.advance(network);
 
     for (int id : reached)
@@ -214,8 +217,9 @@ void MainWindow::advanceTrace()
         if (node && node->captured)
         {
             gameOver = true;
-            statusLabel->setText("SECURITY BREACH DETECTED: trace reached " +
-                                 QString::fromStdString(node->name) + ".");
+            missionCompleted = false;
+            statusText = "SECURITY BREACH DETECTED: trace reached " +
+                         QString::fromStdString(node->name) + ".";
             return;
         }
     }
