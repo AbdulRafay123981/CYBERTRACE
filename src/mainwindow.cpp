@@ -92,12 +92,16 @@ MainWindow::MainWindow(QWidget *parent)
     accountLabel->setWordWrap(true);
     accountLabel->setStyleSheet("color:#A6C4A0;font-size:12px;");
     auditButton = new QPushButton("AUDIT ACCOUNT INDEX", sidePanel);
+    verifyAvlButton = new QPushButton("VERIFY WITH AVL INDEX", sidePanel);
     revokeButton = new QPushButton("REVOKE COMPROMISED ID", sidePanel);
+    verifyAvlButton->setCursor(Qt::PointingHandCursor);
     auditButton->setCursor(Qt::PointingHandCursor);
     revokeButton->setCursor(Qt::PointingHandCursor);
     auditButton->setStyleSheet("QPushButton{background:#343A32;color:#E6B85C;border:1px solid #59634F;border-radius:5px;padding:9px;font-weight:700;} QPushButton:disabled{color:#777B72;background:#242823;border-color:#3A3D35;}");
+    verifyAvlButton->setStyleSheet("QPushButton{background:#343A32;color:#9BC6A0;border:1px solid #59634F;border-radius:5px;padding:9px;font-weight:700;} QPushButton:disabled{color:#777B72;background:#242823;border-color:#3A3D35;}");
     revokeButton->setStyleSheet("QPushButton{background:#343A32;color:#E6B85C;border:1px solid #59634F;border-radius:5px;padding:9px;font-weight:700;} QPushButton:disabled{color:#777B72;background:#242823;border-color:#3A3D35;}");
     connect(auditButton, &QPushButton::clicked, this, [this] { auditAccounts(); });
+    connect(verifyAvlButton, &QPushButton::clicked, this, [this] { verifyWithAvl(); });
     connect(revokeButton, &QPushButton::clicked, this, [this] { revokeCompromisedAccount(); });
 
     auto *legend = new QLabel(
@@ -111,6 +115,7 @@ MainWindow::MainWindow(QWidget *parent)
     side->addWidget(accountTitle);
     side->addWidget(accountLabel);
     side->addWidget(auditButton);
+    side->addWidget(verifyAvlButton);
     side->addWidget(revokeButton);
     side->addSpacing(8);
     side->addWidget(legend);
@@ -155,6 +160,11 @@ void MainWindow::buildMission()
     accounts.insert({40, "FW-Daemon", "Firewall Service", "Firewall Override"});
     accounts.insert({50, "AUDIT-BOT", "Audit Service", "Log Access"});
     accounts.insert({60, "ROOT-MONITOR", "System Monitor", "Monitor Access"});
+    balancedAccounts.insert({20, "OPS-CONSOLE", "Operations", "Read Only"});
+    balancedAccounts.insert({30, "BACKUP-SVC", "Backup Service", "Storage Access"});
+    balancedAccounts.insert({40, "FW-Daemon", "Firewall Service", "Firewall Override"});
+    balancedAccounts.insert({50, "AUDIT-BOT", "Audit Service", "Log Access"});
+    balancedAccounts.insert({60, "ROOT-MONITOR", "System Monitor", "Monitor Access"});
     trace.start(network, security);
 }
 
@@ -187,7 +197,8 @@ void MainWindow::refreshBoard()
     traceLabel->setText("Security trace pulses: " + QString::number(tracePulses) +
                         "\nBFS expands one network layer per pulse.");
     auditButton->setEnabled(!gameOver && network.node(dataStoreNodeId)->captured && !accountLocated);
-    revokeButton->setEnabled(!gameOver && accountLocated && !accountRevoked);
+    verifyAvlButton->setEnabled(!gameOver && accountLocated && !avlVerified);
+    revokeButton->setEnabled(!gameOver && accountLocated && avlVerified && !accountRevoked);
 }
 
 void MainWindow::selectNode(int id)
@@ -286,14 +297,42 @@ void MainWindow::auditAccounts()
     refreshBoard();
 }
 
+void MainWindow::verifyWithAvl()
+{
+    if (!accountLocated || avlVerified)
+        return;
+
+    const AccountRecord *account = balancedAccounts.find(compromisedAccountId);
+    if (!account)
+    {
+        accountLabel->setText("AVL verification failed: account was not found.");
+        return;
+    }
+
+    avlVerified = true;
+    accountLabel->setText(
+        "BST located ID " + QString::number(compromisedAccountId) + ".\n"
+        "AVL independently confirmed: " + account->name + "\n"
+        "AVL tree height: " + QString::number(balancedAccounts.height()) + "\n"
+        "Five sorted accounts remain searchable in a balanced tree.");
+    statusText = "AVL verification confirmed the compromised account. Revocation is now authorized.";
+    refreshBoard();
+}
+
 void MainWindow::revokeCompromisedAccount()
 {
-    if (!accountLocated || accountRevoked)
+    if (!accountLocated || !avlVerified || accountRevoked)
         return;
 
     if (!accounts.remove(compromisedAccountId))
     {
         accountLabel->setText("Account revocation failed: record was not found.");
+        return;
+    }
+
+    if (!balancedAccounts.remove(compromisedAccountId))
+    {
+        accountLabel->setText("AVL revocation failed: registry is inconsistent.");
         return;
     }
 
