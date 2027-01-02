@@ -6,6 +6,7 @@
 #include <QVector>
 
 #include "core/account_bst.h"
+#include "core/account_avl.h"
 #include "core/graph.h"
 #include "core/securitytrace.h"
 
@@ -18,16 +19,19 @@ private:
     Graph network;
     SecurityTrace trace;
     AccountBST accounts;
+    AccountAVL balancedAccounts;
     QVector<QPushButton *> nodeButtons;
     QLabel *statusLabel = nullptr;
     QLabel *traceLabel = nullptr;
     QLabel *accountLabel = nullptr;
     QPushButton *auditButton = nullptr;
     QPushButton *revokeButton = nullptr;
+    QPushButton *verifyAvlButton = nullptr;
     int dataStoreNodeId = -1;
     int firewallNodeId = -1;
     int compromisedAccountId = -1;
     bool accountLocated = false;
+    bool avlVerified = false;
     bool accountRevoked = false;
     bool gameOver = false;
     int capturesSincePulse = 0;
@@ -39,5 +43,6 @@ private:
     void selectNode(int id);
     void advanceTrace();
     void auditAccounts();
+    void verifyWithAvl();
     void revokeCompromisedAccount();
 };
